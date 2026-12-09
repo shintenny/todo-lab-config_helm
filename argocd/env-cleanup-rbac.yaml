@@ -1,0 +1,35 @@
+# PostSync Hook(charts/todo-app/templates/cleanup-job.yaml)의 Job 이 argocd 네임스페이스의
+# ApplicationSet · Application 을 고치기 위한 최소 권한.
+# AppProject 의 destination 이 todo-* 로 제한돼 있어 argocd 네임스페이스 리소스는 차트에 넣을 수 없다
+# → project.yaml · applicationset.yaml 과 같이 argocd/ 폴더에서 관리한다 (kubectl apply 또는 todo-root)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: env-cleanup
+  namespace: argocd
+rules:
+  - apiGroups: ["argoproj.io"]
+    resources: ["applicationsets"]
+    resourceNames: ["todo-helm"]          # 이 ApplicationSet 하나만
+    verbs: ["get", "patch"]
+  - apiGroups: ["argoproj.io"]
+    resources: ["applications"]
+    resourceNames: ["todo-helm-dev", "todo-helm-stg"]   # 삭제 대상이 되는 이전 단계 앱만 (prod 는 대상 아님)
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: env-cleanup
+  namespace: argocd
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: env-cleanup
+subjects:
+  - kind: ServiceAccount
+    name: env-cleanup
+    namespace: todo-stg
+  - kind: ServiceAccount
+    name: env-cleanup
+    namespace: todo-prod

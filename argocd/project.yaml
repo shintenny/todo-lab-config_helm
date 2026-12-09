@@ -1,0 +1,30 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: todo
+  namespace: argocd
+spec:
+  description: getting-started-todo-app-gemini-agent (dev · stg · prod)
+  sourceRepos:
+    - https://github.com/shintenny/todo-lab-config_helm.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: todo-*
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: apps
+      kind: Deployment
+    - group: ""
+      kind: Service
+    - group: ""
+      kind: ServiceAccount          # PostSync Hook(이전 단계 앱 정리) 용
+    - group: batch
+      kind: Job                     # PostSync Hook(이전 단계 앱 정리) 용
+  syncWindows:
+    - kind: allow
+      schedule: "0 1 * * 1-5"      # 평일 10:00 KST(UTC 01:00)부터
+      duration: 8h
+      applications: ["todo-*-prod"]   # todo-kustomize-prod · todo-helm-prod
+      manualSync: true

@@ -1,0 +1,63 @@
+# 세 환경 공통 기본값 (Kustomize 의 base/ 에 해당)
+# 환경별 차이는 envs/<env>/values.yaml 에만 적는다.
+
+# 리소스 이름(Deployment · Service). Kustomize 시절과 같은 이름을 유지해야
+# Argo CD 가 기존 리소스를 그대로 이어받는다 (새로 만들고 지우지 않음).
+fullnameOverride: todo-app
+
+# 환경 라벨 app.kubernetes.io/environment 값 (envs/<env>/values.yaml 에서 지정)
+environment: ""
+
+image:
+  # 태그(:xxx) 없이 이름만. App 저장소 워크플로의 env.GAR_IMAGE(또는 env.IMAGE) 와 같아야 한다
+  # GKE 배포: GitHub Actions 가 WIF 로 push 한 Artifact Registry 이미지 (같은 프로젝트 노드가 Pull)
+  #   ghcr 를 쓰려면 ghcr.io/shintenny/todo-gemini-agent-workflow
+  repository: asia-northeast3-docker.pkg.dev/project-3ccc80be-1810-4175-a15/shintaehyun-repo/todo-gemini-agent-workflow
+  # 반드시 커밋 SHA. envs/<env>/values.yaml 에서 덮어쓴다 (비어 있으면 렌더링 실패)
+  tag: ""
+  pullPolicy: IfNotPresent
+
+replicaCount: 1               # SQLite 파일 DB → 파드 1개
+
+# Sync 성공 후 이전 단계 앱을 삭제하는 PostSync Hook (비어 있으면 렌더링하지 않음)
+#   envs/stg  : removeEnvs: "dev"
+#   envs/prod : removeEnvs: "dev stg"      (공백으로 구분, 이미 없는 앱은 건너뜀)
+cleanup:
+  removeEnvs: ""
+  appSetName: todo-helm                  # Hook 이 elements 를 고칠 ApplicationSet
+  appPrefix: todo-helm                   # 삭제할 Application 이름 = <appPrefix>-<env>
+  image: alpine/k8s:1.33.13               # kubectl + sh (클러스터 버전 1.33 에 맞춤)
+
+service:
+  type: ClusterIP
+  port: 80
+
+containerPort: 3000
+
+env:
+  SQLITE_DB_LOCATION: /data/todo.db     # POSTGRES_HOST 가 없으면 SQLite 사용
+  AI_CLASSIFY_ENABLED: "false"          # ANTHROPIC_API_KEY Secret 을 연결하기 전까지 Claude 분류 끔
+
+probe:
+  path: /api/greeting
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 256Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]

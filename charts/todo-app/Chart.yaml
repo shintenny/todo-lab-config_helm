@@ -1,0 +1,6 @@
+apiVersion: v2
+name: todo-app
+description: getting-started-todo-app-fastapi-claude (FastAPI + SQLite) — dev · stg · prod 공통 차트
+type: application
+version: 0.1.0          # 차트(템플릿) 자체의 버전 — 템플릿을 고칠 때 올림
+appVersion: "main"      # 참고용. 실제 이미지 태그는 envs/<env>/values.yaml 의 image.tag
