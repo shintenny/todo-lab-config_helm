@@ -2,3 +2,7 @@
 environment: dev
 image:
   tag: "514c10dcc22d03152f26011e3a38376d01ac2a01" # 승격 PR 이 커밋 SHA 로 교체 (이 한 줄만 바뀜)
+
+# HW5 외부 접속용 LoadBalancer
+service:
+  type: LoadBalancer
