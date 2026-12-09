@@ -17,6 +17,7 @@ metadata:
 spec:
   backoffLimit: 2
   activeDeadlineSeconds: 120
+  ttlSecondsAfterFinished: 300
   template:
     spec:
       serviceAccountName: env-cleanup
